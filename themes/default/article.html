@@ -284,6 +284,10 @@
                         <i class="fas fa-gauge"></i>
                         <span class="d-none d-sm-inline">后台</span>
                     </a>
+                    <a href="/login" id="nav-login-btn" class="btn btn-primary-custom text-white rounded-3 px-2 py-2 d-flex align-items-center gap-1">
+                        <i class="fas fa-right-to-bracket"></i>
+                        <span class="d-none d-sm-inline">登录</span>
+                    </a>
                     <button type="button" id="nav-logout-btn" class="btn btn-outline-dark rounded-3 px-2 py-2 d-flex align-items-center gap-1" style="display: none !important;">
                         <i class="fas fa-right-from-bracket"></i>
                         <span class="d-none d-sm-inline">退出</span>
@@ -697,6 +701,8 @@
                     var el = document.getElementById(id);
                     if (el) el.style.removeProperty('display');
                 });
+                var loginBtn = document.getElementById('nav-login-btn');
+                if (loginBtn) loginBtn.style.setProperty('display', 'none', 'important');
                 var editBtn = document.getElementById('nav-edit-btn');
                 if (editBtn) {
                     editBtn.href = '/admin/edit?permalink=' + encodeURIComponent(getArticlePermalink());

@@ -13,7 +13,7 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- EasyMDE -->
-    <link rel="stylesheet" href="https://unpkg.com/easymde/dist/easymde.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
     
     <style>
         * {
@@ -45,7 +45,7 @@
             border: 2px solid #eef2ff !important;
             border-radius: 0 0 16px 16px !important;
             font-size: 0.9375rem;
-            min-height: 350px;
+            min-height: 520px;
             font-family: 'Inter', sans-serif;
             background: rgba(255, 255, 255, 0.9) !important;
         }
@@ -344,7 +344,7 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/easymde/dist/easymde.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
     <script>
         let easyMDE;
         let isEditing = false;
@@ -387,7 +387,26 @@
             input.click();
         }
 
-        easyMDE = new EasyMDE({
+        // 本地时间转 datetime-local 格式（toISOString 是 UTC，慢 8 小时）
+        function toLocalInputValue(d) {
+            const p = n => String(n).padStart(2, '0');
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+
+        // 默认值先行：固定链接、发布日期的自动填充不能依赖 EasyMDE 加载成功
+        const urlParams = new URLSearchParams(window.location.search);
+        const permalink = urlParams.get('permalink');
+
+        if (permalink) {
+            isEditing = true;
+            currentPermalink = permalink;
+            loadArticle(permalink);
+        }
+
+        document.getElementById('createDate').value = toLocalInputValue(new Date());
+
+        try {
+            easyMDE = new EasyMDE({
             element: document.getElementById('content'),
             spellChecker: false,
             status: false,
@@ -411,18 +430,10 @@
                 'preview', 'side-by-side', 'fullscreen', '|',
                 'guide'
             ]
-        });
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const permalink = urlParams.get('permalink');
-        
-        if (permalink) {
-            isEditing = true;
-            currentPermalink = permalink;
-            loadArticle(permalink);
+            });
+        } catch (err) {
+            console.error('EasyMDE 加载失败，正文回退为普通文本框：', err);
         }
-
-        document.getElementById('createDate').value = new Date().toISOString().slice(0, 16);
 
         async function loadArticle(permalink) {
             try {
@@ -440,13 +451,17 @@
                 document.getElementById('title').value = article.title;
                 document.getElementById('img').value = article.img || '';
                 document.getElementById('label').value = article.label;
-                document.getElementById('createDate').value = new Date(article.createDate).toISOString().slice(0, 16);
+                document.getElementById('createDate').value = toLocalInputValue(new Date(article.createDate));
                 
                 if (article.status) {
                     document.getElementById('status').value = article.status;
                 }
                 
-                easyMDE.value(article.content);
+                if (easyMDE) {
+                    easyMDE.value(article.content);
+                } else {
+                    document.getElementById('content').value = article.content;
+                }
             } catch (error) {
                 console.error('加载文章出错：', error);
                 showNotification('加载文章出错：' + error.message, 'error');
@@ -470,7 +485,7 @@
                 img: document.getElementById('img').value,
                 label: document.getElementById('label').value,
                 createDate: document.getElementById('createDate').value,
-                content: easyMDE.value(),
+                content: easyMDE ? easyMDE.value() : document.getElementById('content').value,
                 status: document.getElementById('status').value
             };
 

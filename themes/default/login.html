@@ -246,7 +246,8 @@
                 const data = await response.json();
                 
                 if (response.ok) {
-                    window.location.href = '/admin/';
+                    const nextParam = new URLSearchParams(window.location.search).get('next');
+                    window.location.href = (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) ? nextParam : '/admin/';
                 } else {
                     showNotification(data.error || '用户名或密码不对', 'error');
                     loginBtn.disabled = false;
