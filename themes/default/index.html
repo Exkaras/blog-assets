@@ -337,6 +337,17 @@
         </div>
     </section>
 
+    <!-- 私密文章 Section (logged-in only; the API returns nothing here for tourists) -->
+    <section id="private-section" class="py-5" style="display: none;">
+        <div class="container">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <h2 class="h5 fw-bold mb-0"><i class="fas fa-lock me-2 text-warning"></i>私密文章</h2>
+                <span class="text-muted small">仅登录后可见</span>
+            </div>
+            <div id="private-container" class="list-group shadow-sm rounded-4 overflow-hidden"></div>
+        </div>
+    </section>
+
     <!-- 文章 Section -->
     <main id="articles" class="flex-1 py-5">
         <div class="container">
@@ -418,10 +429,48 @@
         const pageSize = 9;
         let shareModal;
 
+        const escapeHtml = (str) => {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+
         document.addEventListener('DOMContentLoaded', function() {
             shareModal = new bootstrap.Modal(document.getElementById('share-modal'));
             loadArticles();
+            loadPrivateList();
         });
+
+        // Private / only-me articles for logged-in accounts. Tourists get an
+        // empty list from the API, so the section stays hidden for them.
+        async function loadPrivateList() {
+            try {
+                const response = await fetch('/api/articles');
+                if (!response.ok) return;
+                const articles = await response.json();
+                const privates = (articles || []).filter(a => (a.visibility || 'public') !== 'public');
+                if (privates.length === 0) return;
+                const section = document.getElementById('private-section');
+                const container = document.getElementById('private-container');
+                if (!section || !container) return;
+                container.innerHTML = privates.map(article => {
+                    const badge = article.visibility === 'onlyme'
+                        ? '<span class="badge bg-secondary ms-2">仅自己可见</span>'
+                        : '<span class="badge bg-warning text-dark ms-2">私密</span>';
+                    return `<a href="/article/${escapeHtml(article.permalink)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3">
+                        <span class="fw-semibold text-dark">${escapeHtml(article.title)}${badge}</span>
+                        <span class="text-muted small text-nowrap">${new Date(article.createDate).toLocaleDateString()}</span>
+                    </a>`;
+                }).join('');
+                section.style.display = '';
+            } catch (e) {
+                // Keep the section hidden on any error.
+            }
+        }
 
         async function loadArticles(page = 1) {
             try {
@@ -452,16 +501,6 @@
                     return;
                 }
 
-                const escapeHtml = (str) => {
-                    if (!str) return '';
-                    return String(str)
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&#039;');
-                };
-
                 container.innerHTML = articles.map(article => {
                     const isBookmarked = isArticleBookmarked(article.permalink);
                     const safeTitle = escapeHtml(article.title);
@@ -469,6 +508,12 @@
                     const safePermalink = escapeHtml(article.permalink);
                     const safeLabel = escapeHtml(article.label);
                     const safeExcerpt = escapeHtml(article.excerpt);
+                    const vis = article.visibility || 'public';
+                    const visBadge = vis === 'private'
+                        ? '<span class="badge bg-warning text-dark ms-2"><i class="fas fa-lock me-1"></i>私密</span>'
+                        : vis === 'onlyme'
+                        ? '<span class="badge bg-secondary ms-2"><i class="fas fa-user-lock me-1"></i>仅自己可见</span>'
+                        : '';
 
                     const imgHtml = article.img ? 
                         `<img src="${safeImg}" alt="${safeTitle}" loading="lazy">` : 
@@ -490,7 +535,7 @@
                             <div class="p-4 d-flex flex-column h-100">
                                 <div class="d-flex align-items-center text-muted small mb-2">
                                     <i class="far fa-calendar me-2 text-primary"></i>
-                                    <span>${new Date(article.createDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                    <span>${new Date(article.createDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>${visBadge}
                                 </div>
                                 <a href="/article/${safePermalink}" class="text-decoration-none">
                                     <h3 class="fw-bold text-dark mb-3 line-clamp-2">${safeTitle}</h3>

@@ -304,7 +304,7 @@
                 </div>
                 
                 <div class="row g-4 mb-4">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label for="createDate" class="form-label fw-semibold">
                             <i class="fas fa-calendar me-2 text-primary"></i>发布日期 *
                         </label>
@@ -312,7 +312,7 @@
                                class="form-control form-control-custom w-100">
                     </div>
                     
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label for="status" class="form-label fw-semibold">
                             <i class="fas fa-toggle-on me-2 text-primary"></i>状态
                         </label>
@@ -320,6 +320,18 @@
                             <option value="published">已发布</option>
                             <option value="draft">草稿</option>
                         </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="visibility" class="form-label fw-semibold">
+                            <i class="fas fa-eye me-2 text-primary"></i>可见范围
+                        </label>
+                        <select id="visibility" class="form-select form-select-custom w-100">
+                            <option value="public">公开（所有人可见，显示在首页）</option>
+                            <option value="private">私密（登录后可见）</option>
+                            <option value="onlyme">仅自己可见（只有本账号能看）</option>
+                        </select>
+                        <div class="form-text small text-muted mt-1">私密文章会出现在首页的「私密文章」列表里；仅自己可见的只有你能看到。</div>
                     </div>
                 </div>
                 
@@ -456,6 +468,10 @@
                 if (article.status) {
                     document.getElementById('status').value = article.status;
                 }
+
+                if (article.visibility) {
+                    document.getElementById('visibility').value = article.visibility;
+                }
                 
                 if (easyMDE) {
                     easyMDE.value(article.content);
@@ -486,7 +502,8 @@
                 label: document.getElementById('label').value,
                 createDate: document.getElementById('createDate').value,
                 content: easyMDE ? easyMDE.value() : document.getElementById('content').value,
-                status: document.getElementById('status').value
+                status: document.getElementById('status').value,
+                visibility: document.getElementById('visibility').value
             };
 
             try {
